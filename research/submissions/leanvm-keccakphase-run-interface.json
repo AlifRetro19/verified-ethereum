@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "leanVM keccakPhase run interface is exact over Spec.Verifier.Lib: seven squeezes, zero consumption, disjoint claim windows",
+  "claim": "Contribution.result is stated over the pinned leanVM verifier (LeanVM@1dc25498, imports Spec.Verifier.Lib) with zero custom definitions in the statement: every case split uses projections (Prod.fst/Prod.snd, List.getD) over baseline declarations only; no match and no candidate-defined constant occurs in the statement (59 constants enumerated, none in Contribution). It characterizes the compiled run of keccakPhase, step 6 of verifyExecution (the KECCAK table's validity phase), for every permutation oracle pi, lawful monad and continuation k, in three clauses. Entry/weights are let-bound once (canonical statement 26724 bytes). (1) Exact handoff: run pi (keccakPhase layout evaluations >>= k) s equals seven successive squeeze pi steps on the sponge, after which the run continues with verifyKeccak (layout.tableLogHeights.getD 5 0) point output inputs >>= k on the state { s with sponge := q7.2 } and no other state change: the proof bytes, the roots and the read record are exactly s's, so the phase consumes zero proof bytes, appends no root, records no read, and cannot reject before the handoff; the only transcript effect is the seven squeezes. Here point and values are (evaluations.getD 5 ([], [])).1 and .2 (the KECCAK table is entry opKeccak = 5), the output slice is the 36 zero-padded words values[43..78] ((List.range 36).map fun w => values.getD (43 + w) 0, keccakOut = 43, keccakOutputWords = 36) and the input slice is the 27 zero-padded words values[79..105] (keccakInw = 79, keccakInputWords = 27). The output claim handed over is (keccakOutputWeights (weights.take 36), dot (weights.take 36) outputSlice) and the input claim is ((weights.drop 48).take 27, dot ((weights.drop 48).take 27) inputSlice), where weights = eqKernel [q1.1, ..., q7.1] is the equality kernel of the seven squeezed challenges (keccakWordBits = 7, keccakInputBase = 48). (2) The claims program alone never rejects and consumes nothing: run pi (keccakClaims out input) s is the same seven squeezes followed by pure (some (claims, { s with sponge := q7.2 })) with the claim pair of clause (1) built from out and input; no rejection mode, proof consumption, root append or read record, for every initial state including a waiting grind challenge. (3) Claim shape: for any 7 challenges cs, (eqKernel cs).length = 128, the output window weights.take 36 has length 36, the input window (weights.drop 48).take 27 has length 27, and weights.take 36 ++ (weights.drop 36).take 12 ++ (weights.drop 48).take 27 ++ weights.drop 75 = weights, so the output window [0,36) and the input window [48,75) are disjoint with the 12-weight gap [36,48) between them and a 53-weight tail; both slices have their stated lengths (36 and 27) for every values list; and a short evaluations list (length <= 5) defaults the KECCAK entry to ([], []) with both slices exactly List.replicate 36 0 and List.replicate 27 0. The pointwise interface is the k = ret special case of clause (1).",
+  "novelty": "No prior submission states the compiled-run semantics of keccakPhase at the current pin. leanvm-keccakphase-short-input-defect formalizes the short-input zero-fabrication defect of keccakPhase at the old pin b813e679 (25 output lanes, Statement.Verifier.Lib); this submission is at pin 1dc25498 (36 output words, 27 input words, Spec.Verifier.Lib) and proves the full run interface for all inputs, of which the short-input defaulting is one shape fact in clause (3), without a defect judgement. PR #1166 (merged) proves phase composition of verifyExecution at program level; it does not unfold step 6 into its seven squeezes, zero-consumption law, or claim windows. PR #2915 (closed) covers opening guards, not the KECCAK phase. PRs #3606 and #4249 (closed unmerged) worked the keccakClaims frontier without landing a run interface. PR #3946 (open) characterizes keccakOutputWeights alone (the bit-weight expansion); this submission uses keccakOutputWeights as a black box and instead characterizes when it is applied (after exactly seven squeezes, to weights.take 36), the input window weights[48..74], the dot-product claim values, and the exact state handed to verifyKeccak. Dedup census 2026-12-22: research tree at 6b69e636 (910 submission slugs) contains no keccakPhase run-interface slug, and 0 of 596 open PRs have keccakPhase or keccakClaims in the title.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/verified-ethereum research submission leanvm-keccakphase-short-input-defect",
+      "relationship": "Short-input zero-fabrication defect of keccakPhase at the old pin b813e679 (25 output lanes). This submission proves the exact compiled-run interface at pin 1dc25498 for all inputs; the short-input default appears only as a shape fact, with no defect claim."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum merged PR #1166 (phase composition)",
+      "relationship": "Program-level composition of the verifyExecution phases. This submission adds step 6's compiled-run semantics: seven squeezes, zero proof/root/read consumption before the handoff, and the exact verifyKeccak arguments."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum closed PR #2915 (opening guards)",
+      "relationship": "Guard conditions for openings. Unrelated mechanism; this submission is about the KECCAK claims phase, which has no guard and no rejection mode before the handoff."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum closed unmerged PRs #3606 and #4249 (keccakClaims frontier)",
+      "relationship": "Earlier unmerged work on keccakClaims. This submission lands the run interface: keccakClaims is exactly seven squeezes returning the disjoint-window claim pair, consuming nothing."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum open PR #3946 (keccakOutputWeights)",
+      "relationship": "Characterizes the keccakOutputWeights bit-weight expansion alone. This submission treats it as a black box and characterizes its call site inside keccakPhase/keccakClaims, the input window, claim values and handoff state."
+    }
+  ],
+  "research_direction": "leanVM verifier phase interfaces: exact compiled-run semantics of step 6 (KECCAK validity) and its handoff to verifyKeccak.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/1dc254984ed1ec6e8256bced8fe210871df777e2/formal/Spec/Verifier/Lib.lean",
+        "title": "leanVM Spec.Verifier.Lib (pinned 1dc25498)",
+        "relationship": "Defines keccakWordBits = 7, keccakInputBase = 48 (L80-81), keccakClaims (L86-91), keccakPhase (L95-101) and its step-6 position in verifyExecution (L113ff) that this theorem characterizes at run level. eqKernel and dot are from Spec.Verifier.Multilinear (L48, L70): eqKernel folds doubling per challenge, so 7 challenges give 128 weights.",
+        "priority_evidence": "keccakPhase reads (point, values) := evaluations.getD opKeccak ([], []), binds keccakClaims on the output/input word slices, then calls verifyKeccak (layout.tableLogHeights.getD opKeccak 0) point output inputs; keccakClaims samples keccakWordBits challenges and returns the take/drop window claims.",
+        "authors": [
+          "leanEthereum contributors"
+        ]
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/1dc254984ed1ec6e8256bced8fe210871df777e2/formal/Spec/Verifier/Keccak.lean",
+        "title": "leanVM Spec.Verifier.Keccak (pinned 1dc25498)",
+        "relationship": "Defines keccakOutputWeights (L164) and verifyKeccak (L201), the reduction the phase hands its claims to; both are used as black boxes here.",
+        "priority_evidence": "verifyKeccak (logSteps : Nat) (inst : List E) (output inputs : List E × E) : VerifierProgram (List E × List E).",
+        "authors": [
+          "leanEthereum contributors"
+        ]
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/1dc254984ed1ec6e8256bced8fe210871df777e2/formal/Spec/Verifier/Layout.lean",
+        "title": "leanVM Spec.Verifier.Layout (pinned 1dc25498)",
+        "relationship": "Defines opKeccak = 5 (L79), keccakOutputWords = 25 + 1 + windowOffsets.length = 36 (L177), keccakInputWords = iwPartLo + 6 = 27 (L245), keccakIn = keccakHead.length = 18, keccakOut = keccakIn + 25 = 43, keccakInw = keccakOut + keccakOutputWords = 79 (L385-389), fixing the slice offsets 43 and 79.",
+        "priority_evidence": "The KECCAK table's columns are head (18) ++ input lanes (25) ++ output words (36) ++ input words (27) ++ counts, so output words sit at values[43..78] and input words at values[79..105].",
+        "authors": [
+          "leanEthereum contributors"
+        ]
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/1dc254984ed1ec6e8256bced8fe210871df777e2/formal/Spec/Verifier/Transcript.lean",
+        "title": "leanVM Spec.Verifier.Transcript (pinned 1dc25498)",
+        "relationship": "Defines squeeze (L87), VerifierProgram.sampleChallenges (L155) and the compiled run (L347) whose sample case is one squeeze and a sponge-only state update.",
+        "priority_evidence": "run on VerifierProgram.sample k squeezes once and continues on { s with sponge }; sampleChallenges n is n nested samples, so keccakClaims' 7 challenges are 7 squeezes with proof, roots and read untouched.",
+        "authors": [
+          "leanEthereum contributors"
+        ]
+      }
+    ],
+    "discovery_basis": "Formalization of pinned upstream definitions, not a discovery claim. Dedup census 2026-12-22: research tree 6b69e636 with 910 submission slugs (no keccakPhase run-interface slug; nearest is the old-pin leanvm-keccakphase-short-input-defect), 0 of 596 open PR titles mention keccakPhase/keccakClaims; nearest PRs #1166 (merged, phase composition), #2915 (closed, opening guards), #3606/#4249 (closed unmerged, keccakClaims frontier), #3946 (open, keccakOutputWeights only)."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanvm-keccakphase-run-interface.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/leanvm-keccakphase-run-interface.json --lean in the Policy v7 environment (Lean 4.36.0, Spec.Verifier.Lib from LeanVM@1dc25498)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFe1c291B01CEA093002Ac8E0AA51DdfbA5398eF1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-authored formalization (Muse, model Muse Spark, harness Muse) under human direction: dedup census, theorem design, Lean proof, statement-constant audit, submission record. No third-party proof code copied; upstream definitions imported from the pinned library."
+  },
+  "limitations": "This is an interface theorem about one verifier phase, not a soundness result: it does not prove that verifyKeccak's GKR reduction is sound, that the output/input claims bind the KECCAK table's evaluations to a real Keccak permutation, or anything about the bus, table sumcheck, ring switching or WHIR opening around step 6. keccakOutputWeights is used as a black box (its bit-weight expansion is PR #3946's subject, not reproved here), and the short-input zero-fabrication behaviour is characterized exactly without judging it a defect (that judgement, at the old pin, is leanvm-keccakphase-short-input-defect). The layout and evaluations are universally quantified, so no well-formedness of the announced layout is assumed or proved. Verified locally with Lean 4.36.0 against the pinned Spec library (LeanVM@1dc25498): the full source elaborates with no errors, Contribution.result depends only on propext, Classical.choice and Quot.sound, the statement's 59 constants are all baseline (no Contribution-namespace constant, no match-generated auxiliary), and an isolated replication (empty directory, LEAN_PATH restricted to the Spec cone plus core, --trust=0) passes. Canonical statement size measured with the verifier's render rule: 26724/32768 bytes (previous statement 33816, stopped unjudged at the pilot limit; same three clauses, let-bound entry/weights)."
+}
